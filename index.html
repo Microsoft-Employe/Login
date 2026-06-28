@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MEEP · Microsoft Employee Experience Portal</title>
+<meta name="theme-color" content="#0078d4"/>
+<meta name="description" content="Microsoft Employee Experience Portal — Internal HR"/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1' y='1' width='10' height='10' fill='%23f25022'/><rect x='13' y='1' width='10' height='10' fill='%237fba00'/><rect x='1' y='13' width='10' height='10' fill='%2300a4ef'/><rect x='13' y='13' width='10' height='10' fill='%23ffb900'/></svg>"/>
+<!-- Segoe UI system font — no external import needed -->
+<link rel="stylesheet" href="./style.css"/>
+</head>
+<body>
+
+<!-- ── TOAST ───────────────────────────────────────────────── -->
+<div class="toast" id="toast">
+  <div class="toast-dot" id="tdot"></div>
+  <span id="tmsg">Action complete</span>
+</div>
+
+<!-- ── REFER MODAL ─────────────────────────────────────────── -->
+<div class="modal-overlay" id="refer-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('refer-modal')">✕</button>
+    <div class="modal-title">👥 Refer a Colleague</div>
+    <div class="modal-sub" id="refer-modal-role">Refer someone for this position</div>
+    <div class="fgroup"><label class="flabel">Referral's Full Name</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><input class="finput" type="text" placeholder="e.g. Rahul Sharma" id="refer-name"/></div></div>
+    <div class="fgroup"><label class="flabel">Referral's Email</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><input class="finput" type="email" placeholder="rahul@example.com" id="refer-email"/></div></div>
+    <div class="fgroup"><label class="flabel">Your Relationship</label><select class="finput" style="padding-left:12px"><option>Former Colleague</option><option>Classmate / Alumnus</option><option>Professional Contact</option><option>Industry Friend</option><option>Other</option></select></div>
+    <div class="fgroup" style="margin-bottom:0"><label class="flabel">Why are they a great fit?</label><textarea class="finput" style="padding-left:12px;height:80px;resize:none;padding-top:10px" placeholder="Brief note about their skills and experience…"></textarea></div>
+    <div class="refer-reward"><div class="refer-reward-icon">🎁</div><div class="refer-reward-text">Referral bonus: <strong>₹50,000</strong> credited if your referral is hired and completes 90 days. <a href="#" style="color:var(--blue);text-decoration:none;">See full policy →</a></div></div>
+    <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('refer-modal')">Cancel</button><button class="btn-primary" onclick="submitReferral()">Submit Referral →</button></div>
+  </div>
+</div>
+
+<!-- ── SIGN MODAL ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="sign-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('sign-modal')">✕</button>
+    <div class="modal-title">✍️ Electronic Signature</div>
+    <div class="modal-sub" id="sign-modal-doc">Please review and sign this document</div>
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px;font-size:12px;color:var(--text2);line-height:1.7;">
+      I, <strong style="color:var(--text)" id="sign-user-name">Vivek Katuri</strong>, confirm that I have read, understood, and agree to the terms outlined in this document. This digital signature carries the same legal weight as a physical signature per the IT Act, 2000.
+    </div>
+    <div class="fgroup"><label class="flabel">Type your full name to confirm</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><input class="finput" type="text" placeholder="Type your full name…" id="sign-name-input"/></div></div>
+    <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('sign-modal')">Cancel</button><button class="btn-primary" onclick="submitSignature()">Sign Document ✓</button></div>
+  </div>
+</div>
+
+<!-- ── FOLLOW-UP MODAL ─────────────────────────────────────── -->
+<div class="modal-overlay" id="followup-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('followup-modal')">✕</button>
+    <div class="modal-title">📞 Log Follow-Up</div>
+    <div class="modal-sub" id="followup-candidate-name">Candidate: —</div>
+    <div class="fgroup"><label class="flabel">Follow-Up Date</label><input type="date" class="finput" style="padding-left:12px" id="followup-date"/></div>
+    <div class="fgroup"><label class="flabel">Contact Method</label><select class="finput" style="padding-left:12px"><option>Phone Call</option><option>WhatsApp</option><option>Email</option><option>LinkedIn</option></select></div>
+    <div class="fgroup" style="margin-bottom:0"><label class="flabel">Notes / Outcome</label><textarea class="finput" style="padding-left:12px;height:80px;resize:none;padding-top:10px" id="followup-notes" placeholder="e.g. No response, called back, interested, declined…"></textarea></div>
+    <div class="modal-footer"><button class="btn-secondary" onclick="closeModal('followup-modal')">Cancel</button><button class="btn-primary" onclick="submitFollowup()">Save Follow-Up</button></div>
+  </div>
+</div>
+
+<!-- ── LOGIN SCREEN ────────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-bg-mesh"></div><div class="login-grid-bg"></div>
+  <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="ms-flag-lg"><span></span><span></span><span></span><span></span></div>
+      <div><div class="login-brand">Microsoft</div><div class="login-brand-sub">Employee Experience Portal</div></div>
+    </div>
+    <div class="login-h">Welcome back</div>
+    <div class="login-sub">Sign in with your Microsoft corporate credentials to access your workspace.</div>
+    <div class="role-toggle">
+      <button class="role-btn active" id="role-emp" onclick="setRole('employee')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Employee</button>
+      <button class="role-btn" id="role-hr" onclick="setRole('hr')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>HR Admin</button>
+    </div>
+    <div class="login-error" id="login-error"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg><span id="login-err-msg">Invalid credentials or incorrect role selected.</span></div>
+    <div class="fgroup"><label class="flabel">Corporate Email</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><input class="finput" type="email" id="l-email" placeholder="name@microsoft.com" onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()"/></div></div>
+    <div class="fgroup"><label class="flabel">Password</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input class="finput" type="password" id="l-pass" placeholder="Enter your password" onkeydown="if(event.key==='Enter')doLogin()"/><button class="eye-btn" onclick="togglePwd()"><svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+    <button class="btn-login" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-footer"><a href="#">Forgot password?</a><a href="#">IT Support</a><a href="#">Privacy Policy</a></div>
+  </div>
+</div>
+
+<!-- ── APP SHELL ───────────────────────────────────────────── -->
+<div id="app-shell">
+<nav class="sidebar">
+  <div class="sb-logo"><div class="ms-flag"><span></span><span></span><span></span><span></span></div><div class="sb-logo-text">Microsoft <span>MEEP v3.1</span></div></div>
+  <div class="sb-nav" id="sb-nav"></div>
+  <div class="sb-user">
+    <div class="u-av" id="sb-av">VK</div>
+    <div><div class="u-name" id="sb-name">–</div><div class="u-role" id="sb-role">–</div></div>
+    <div class="u-online"></div>
+    <button class="btn-logout" onclick="doLogout()" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+  </div>
+</nav>
+
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="tb-title" id="tb-title">Dashboard <span>Loading…</span></div>
+    <div class="tb-right">
+      <span class="tb-chip emp" id="tb-chip">Employee</span>
+      <span class="tb-clock" id="clock">00:00:00</span>
+      <div class="icon-btn" id="notif-btn" title="Notifications" onclick="toggleNotifPanel()" style="position:relative">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div id="notif-badge" class="notif-badge">3</div>
+      </div>
+      <div class="icon-btn" title="Help" onclick="showToast('Microsoft Help Center…','blue')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="tb-user-av" onclick="showToast('Profile settings…','blue')" title="My account">VK</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+<!-- ════════════════════════════════════════════════
+     EMPLOYEE PAGES
+════════════════════════════════════════════════ -->
+
+<!-- EMP DASHBOARD -->
+<div class="page" id="page-emp-dashboard">
+  <div class="welcome-banner">
+    <div class="welcome-left">
+      <div class="welcome-av">VK</div>
+      <div>
+        <div class="welcome-name">Good morning, Vivek Katuri 👋</div>
+        <div class="welcome-sub">Cloud Architect — L3 &nbsp;·&nbsp; MS-IND-HYD-10234 &nbsp;·&nbsp; Cloud Engineering &nbsp;·&nbsp; Hyderabad, India</div>
+      </div>
+    </div>
+    <div class="welcome-right">
+      <div class="welcome-stat"><div class="welcome-stat-num">96%</div><div class="welcome-stat-lbl">Attendance</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num">38d</div><div class="welcome-stat-lbl">Leave Left</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num">L3</div><div class="welcome-stat-lbl">Level</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num">4.2</div><div class="welcome-stat-lbl">Rating</div></div>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Leave Balance</div><div class="stat-value">38</div><div class="stat-sub">days remaining this year</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Tasks Assigned</div><div class="stat-value">7</div><div class="stat-sub"><span class="delta dn">2 overdue</span></div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Pending Approvals</div><div class="stat-value">1</div><div class="stat-sub">Leave request pending</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Attendance (Jun)</div><div class="stat-value">96%</div><div class="stat-sub"><span class="delta up">↑ 3%</span> vs last month</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">My Tasks</div><div class="sec-sub">Assigned by team lead</div></div><button class="sec-action" onclick="goPage('emp-tasks')">View all →</button></div>
+      <div class="task-item" id="dt1"><div class="task-priority high"></div><div class="task-check" onclick="dashCheck(this,'dt1','critical')"></div><div class="task-body"><div class="task-title">Submit Q1 Azure Infrastructure Report</div><div class="task-desc">Compile cloud cost analysis for Q1 2026.</div><div class="task-meta"><span>Due: Jun 27</span><span>Cloud Cost Ops</span></div></div><span class="pill critical" id="dt1-pill">Overdue</span></div>
+      <div class="task-item" id="dt2"><div class="task-priority med"></div><div class="task-check" onclick="dashCheck(this,'dt2','inprog')"></div><div class="task-body"><div class="task-title">Code Review — Priya Reddy PR #144</div><div class="task-desc">Review auto-scaling module for Azure VMSS.</div><div class="task-meta"><span>Due: Jun 28</span><span>Infra Automation</span></div></div><span class="pill inprog" id="dt2-pill">In Progress</span></div>
+      <div class="task-item" id="dt3"><div class="task-priority low"></div><div class="task-check" onclick="dashCheck(this,'dt3','pending')"></div><div class="task-body"><div class="task-title">Update onboarding docs for new SDE-I hire</div><div class="task-desc">Update Azure onboarding runbook.</div><div class="task-meta"><span>Due: Jun 30</span><span>Team Ops</span></div></div><span class="pill pending" id="dt3-pill">Pending</span></div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">Company Announcements</div><div class="sec-sub">Internal comms · Jun 2026</div></div></div>
+      <div class="announce-item"><div class="announce-title">Annual Performance Review Window <span class="atag imp">Important</span></div><div class="announce-text">All employees must complete self-assessments in Workday by June 5, 2026.</div><div class="announce-date">Jun 24, 2026 · HR Team</div></div>
+      <div class="announce-item"><div class="announce-title">Mandatory Security Awareness Training <span class="atag imp">Important</span></div><div class="announce-text">Complete the FY26 Cybersecurity module on MS Learn before June 1.</div><div class="announce-date">Jun 22, 2026 · InfoSec</div></div>
+      <div class="announce-item"><div class="announce-title">Azure Summit India 2026 <span class="atag evt">Event</span></div><div class="announce-text">Register for Microsoft Azure Summit in Hyderabad, July 14–15.</div><div class="announce-date">Jun 20, 2026 · Events Team</div></div>
+    </div>
+  </div>
+  <div class="three-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Attendance — Jun 2026</div>
+      <div class="bar-row"><div class="bar-label">Present</div><div class="bar-track"><div class="bar-fill green" style="width:88%"></div></div><div class="bar-val">22d</div></div>
+      <div class="bar-row"><div class="bar-label">WFH</div><div class="bar-track"><div class="bar-fill blue" style="width:16%"></div></div><div class="bar-val">4d</div></div>
+      <div class="bar-row"><div class="bar-label">Leave</div><div class="bar-track"><div class="bar-fill yellow" style="width:4%"></div></div><div class="bar-val">1d</div></div>
+      <div class="bar-row"><div class="bar-label">Absent</div><div class="bar-track"><div class="bar-fill red" style="width:0%"></div></div><div class="bar-val">0d</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Notifications</div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--yellow)"></div><div class="n-text">Leave request pending<span>Earned Leave · Jun 28–30</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--red)"></div><div class="n-text">Task overdue: Q1 Report<span>Was due yesterday</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--green)"></div><div class="n-text">Payslip ready<span>Jun 2026 — download</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--blue)"></div><div class="n-text">e-Signature pending<span>NDA — FY26 Update</span></div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <button class="qa-btn" onclick="goPage('emp-leave')"><span>📅</span> Apply for Leave</button>
+        <button class="qa-btn" onclick="goPage('emp-payroll')"><span>📄</span> Download Payslip</button>
+        <button class="qa-btn" onclick="goPage('emp-tasks')"><span>✅</span> View My Tasks</button>
+        <button class="qa-btn" onclick="goPage('emp-timesheets')"><span>⏱️</span> Fill Timesheet</button>
+        <button class="qa-btn" onclick="goPage('emp-expenses')"><span>💳</span> File Expense</button>
+        <button class="qa-btn" onclick="goPage('emp-career')"><span>🚀</span> Explore Careers</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP TASKS -->
+<div class="page" id="page-emp-tasks">
+  <div class="stat-grid">
+    <div class="stat-card c-red"><div class="stat-label">Overdue</div><div class="stat-value" id="tasks-overdue-count">2</div><div class="stat-sub">Immediate action needed</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Due This Week</div><div class="stat-value">3</div><div class="stat-sub">Jun 26–30</div></div>
+    <div class="stat-card c-blue"><div class="stat-label">In Progress</div><div class="stat-value">2</div><div class="stat-sub">Active tasks</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Completed (MTD)</div><div class="stat-value" id="completed-count">11</div><div class="stat-sub"><span class="delta up">↑ 4</span> vs last month</div></div>
+  </div>
+  <div class="career-path-card">
+    <div class="cp-header">
+      <div><div class="cp-title">🚀 My Career Path at Microsoft</div><div class="cp-sub">Track your progression · Joined Jan 2024 as L3 Cloud Architect</div></div>
+      <button class="btn-primary" style="font-size:11px;display:flex;align-items:center;gap:6px" onclick="goPage('emp-career')">Explore Open Roles →</button>
+    </div>
+    <div class="cp-timeline">
+      <div class="cp-step"><div class="cp-dot current-dot">★</div><div class="cp-label active-label">Cloud Architect L3</div><div class="cp-year">2024 – Now</div></div>
+      <div class="cp-step"><div class="cp-dot next-dot"></div><div class="cp-label">Sr. Cloud Eng. L4</div><div class="cp-year">L4 Target</div></div>
+      <div class="cp-step"><div class="cp-dot next-dot"></div><div class="cp-label">Cloud Architect L5</div><div class="cp-year">L5 Target</div></div>
+      <div class="cp-step"><div class="cp-dot next-dot"></div><div class="cp-label">Principal Eng.</div><div class="cp-year">L6 Target</div></div>
+      <div class="cp-step"><div class="cp-dot next-dot"></div><div class="cp-label">Eng. Manager</div><div class="cp-year">L7 Target</div></div>
+      <div class="cp-step"><div class="cp-dot next-dot"></div><div class="cp-label">Sr. Director</div><div class="cp-year">L8+</div></div>
+    </div>
+    <div class="cp-current-role">
+      <div class="cp-current-badge">Current</div>
+      <div>
+        <div class="cp-current-text">Cloud Architect — L3</div>
+        <div class="cp-current-sub">Jan 15, 2024 – Present · Cloud Engineering · HYD · ₹34L CTC</div>
+      </div>
+      <div style="margin-left:auto"><span class="pill inprog">Active</span></div>
+    </div>
+    <div class="cp-next-role">
+      <div class="cp-next-badge">Next Goal</div>
+      <div>
+        <div style="font-size:12px;color:var(--text);font-weight:500">Cloud Architect — L3 — L4</div>
+        <div style="font-size:10px;color:var(--text2);font-family:var(--mono);margin-top:2px">AZ-305 certification + 1 more KT session required · Est. Q4 2026</div>
+      </div>
+      <div style="margin-left:auto"><button class="btn-career-secondary" style="font-size:11px;padding:6px 12px" onclick="goPage('emp-career')">View Role →</button></div>
+    </div>
+    <div class="info-box blue" style="margin-top:12px">💡 Complete your <strong style="color:var(--text)">AZ-305</strong> certification exam (55% done) and one more KT session to unlock the L4 nomination process.</div>
+  </div>
+  <div class="card">
+    <div class="sec-head">
+      <div><div class="sec-title">All Assigned Tasks</div><div class="sec-sub">Assigned by Satya R. · <span id="tasks-date-label">Loading…</span></div></div>
+      <div class="search-bar" style="margin-bottom:0;width:200px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search tasks..." id="task-filter-input" oninput="filterLocalTasks()"/></div>
+      <button class="btn-primary" style="font-size:11px;display:flex;align-items:center;gap:6px" onclick="refreshTasks()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh</button>
+    </div>
+    <div id="tasks-list">
+      <div class="task-item" id="task-t1"><div class="task-priority high"></div><div class="task-check" onclick="completeTask(this,'t1')"></div><div class="task-body"><div class="task-title">Submit Q1 Azure Infrastructure Report</div><div class="task-desc">Compile cloud cost analysis and usage metrics for Q1 2026. Include reserved instance recommendations.</div><div class="task-meta"><span>Due: Jun 27, 2026</span><span>Cloud Cost Ops</span><span>High Priority</span></div></div><span class="pill critical task-pill" id="pill-t1">Overdue</span></div>
+      <div class="task-item" id="task-t2"><div class="task-priority high"></div><div class="task-check" onclick="completeTask(this,'t2')"></div><div class="task-body"><div class="task-title">Complete FY26 Cybersecurity Awareness Module</div><div class="task-desc">Mandatory MS Learn module. Must complete before June 1, 2026 to maintain system access.</div><div class="task-meta"><span>Due: Jun 1, 2026</span><span>Compliance</span></div></div><span class="pill pending task-pill" id="pill-t2">Pending</span></div>
+      <div class="task-item" id="task-t3"><div class="task-priority med"></div><div class="task-check" onclick="completeTask(this,'t3')"></div><div class="task-body"><div class="task-title">Code Review — Priya Reddy PR #144</div><div class="task-desc">Review auto-scaling module for Azure VMSS. Check security vulnerabilities and code quality.</div><div class="task-meta"><span>Due: Jun 28, 2026</span><span>Infra Automation</span></div></div><span class="pill inprog task-pill" id="pill-t3">In Progress</span></div>
+      <div class="task-item" id="task-t4"><div class="task-priority med"></div><div class="task-check" onclick="completeTask(this,'t4')"></div><div class="task-body"><div class="task-title">Complete Self-Assessment in Workday</div><div class="task-desc">Fill out annual performance self-assessment. Review OKR completion for FY25.</div><div class="task-meta"><span>Due: Jun 5, 2026</span><span>Performance Review</span></div></div><span class="pill pending task-pill" id="pill-t4">Pending</span></div>
+      <div class="task-item" id="task-t5"><div class="task-priority low"></div><div class="task-check" onclick="completeTask(this,'t5')"></div><div class="task-body"><div class="task-title">Update onboarding docs for new SDE-I hire</div><div class="task-desc">Update the Azure onboarding runbook with latest tool changes and access provisioning steps.</div><div class="task-meta"><span>Due: Jun 30, 2026</span><span>Team Ops</span></div></div><span class="pill pending task-pill" id="pill-t5">Pending</span></div>
+      <div class="task-item completed" id="task-t6"><div class="task-priority low"></div><div class="task-check checked" onclick="completeTask(this,'t6')"></div><div class="task-body"><div class="task-title">Monthly 1:1 notes — submit to Satya R.</div><div class="task-meta"><span>Completed: Jun 18</span><span>Team Ops</span></div></div><span class="pill done task-pill" id="pill-t6">Done</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP TIMESHEETS -->
+<div class="page" id="page-emp-timesheets">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Hours This Week</div><div class="stat-value">38.5</div><div class="stat-sub">Mon–Fri · IST</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Hours This Month</div><div class="stat-value">162</div><div class="stat-sub">Target: 160 hrs</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Pending Submission</div><div class="stat-value">3</div><div class="stat-sub">Days to log hours</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Overtime (MTD)</div><div class="stat-value">2h</div><div class="stat-sub">Requires manager approval</div></div>
+  </div>
+  <div class="card">
+    <div class="sec-head"><div><div class="sec-title">⏱️ Timesheet — Week of Jun 24–28, 2026</div><div class="sec-sub">Click a day to update hours</div></div><button class="btn-primary" style="font-size:11px" onclick="showToast('Timesheet submitted for approval ✓','green')">Submit Week</button></div>
+    <div class="ts-grid">
+      <div class="ts-day"><div class="ts-day-name">MON</div><div class="ts-day-num">24</div><div class="ts-day-hrs">9h 48m</div></div>
+      <div class="ts-day"><div class="ts-day-name">TUE</div><div class="ts-day-num">25</div><div class="ts-day-hrs">9h 54m</div></div>
+      <div class="ts-day"><div class="ts-day-name">WED</div><div class="ts-day-num">26</div><div class="ts-day-hrs">10h 18m</div></div>
+      <div class="ts-day ts-today"><div class="ts-day-name">THU</div><div class="ts-day-num">27</div><div class="ts-day-hrs">Today</div></div>
+      <div class="ts-day"><div class="ts-day-name">FRI</div><div class="ts-day-num">28</div><div class="ts-day-hrs">—</div></div>
+      <div class="ts-day ts-weekend"><div class="ts-day-name">SAT</div><div class="ts-day-num">29</div><div class="ts-day-hrs">—</div></div>
+      <div class="ts-day ts-weekend"><div class="ts-day-name">SUN</div><div class="ts-day-num">30</div><div class="ts-day-hrs">—</div></div>
+    </div>
+    <div class="info-box blue" style="margin-top:16px">💡 Active timesheets require update before Friday 6 PM IST each week. Approval by Satya R. (VP Engineering).</div>
+  </div>
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:12px">Project Hour Allocation</div>
+    <div class="bar-row"><div class="bar-label">Cloud Infra</div><div class="bar-track"><div class="bar-fill blue" style="width:55%"></div></div><div class="bar-val">88h</div></div>
+    <div class="bar-row"><div class="bar-label">Automation</div><div class="bar-track"><div class="bar-fill green" style="width:28%"></div></div><div class="bar-val">45h</div></div>
+    <div class="bar-row"><div class="bar-label">Team Ops</div><div class="bar-track"><div class="bar-fill yellow" style="width:12%"></div></div><div class="bar-val">18h</div></div>
+    <div class="bar-row"><div class="bar-label">Compliance</div><div class="bar-track"><div class="bar-fill purple" style="width:7%"></div></div><div class="bar-val">11h</div></div>
+  </div>
+</div>
+
+<!-- EMP CHECKLISTS -->
+<div class="page" id="page-emp-checklists">
+  <div class="stat-grid">
+    <div class="stat-card c-yellow"><div class="stat-label">Active Checklists</div><div class="stat-value">2</div><div class="stat-sub">Require completion</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Completed</div><div class="stat-value">5</div><div class="stat-sub">This quarter</div></div>
+    <div class="stat-card c-blue"><div class="stat-label">Overdue Items</div><div class="stat-value">3</div><div class="stat-sub">Across all checklists</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Completion Rate</div><div class="stat-value">74%</div><div class="stat-sub">Team avg: 81%</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">📋 New Full-Time Onboarding</div><div class="sec-sub">Started Jan 2024 · 8/12 completed</div></div><span class="pill inprog">In Progress</span></div>
+      <div class="checklist-item done"><div class="checklist-check checked"></div><div class="checklist-label">Complete I-9 / Employment Eligibility Verification</div><div class="checklist-due">Done</div></div>
+      <div class="checklist-item done"><div class="checklist-check checked"></div><div class="checklist-label">Set up corporate email & Azure AD account</div><div class="checklist-due">Done</div></div>
+      <div class="checklist-item done"><div class="checklist-check checked"></div><div class="checklist-label">Complete mandatory security training (MS Learn)</div><div class="checklist-due">Done</div></div>
+      <div class="checklist-item done"><div class="checklist-check checked"></div><div class="checklist-label">Set up VPN & multi-factor authentication</div><div class="checklist-due">Done</div></div>
+      <div class="checklist-item" id="cl1"><div class="checklist-check" onclick="checklistToggle(this,'cl1')"></div><div class="checklist-label">Review Microsoft Code of Conduct 2026</div><div class="checklist-due">Due Jun 1</div></div>
+      <div class="checklist-item" id="cl2"><div class="checklist-check" onclick="checklistToggle(this,'cl2')"></div><div class="checklist-label">Sign updated NDA & IP assignment agreement</div><div class="checklist-due">Due Jun 1</div></div>
+      <div class="checklist-item" id="cl3"><div class="checklist-check" onclick="checklistToggle(this,'cl3')"></div><div class="checklist-label">Schedule 30-day manager 1:1 check-in</div><div class="checklist-due">Overdue</div></div>
+      <div class="checklist-item" id="cl4"><div class="checklist-check" onclick="checklistToggle(this,'cl4')"></div><div class="checklist-label">Complete diversity & inclusion training</div><div class="checklist-due">Due Jun 5</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">🔐 FY26 Compliance Checklist</div><div class="sec-sub">Mandatory · All employees</div></div><span class="pill pending">Pending</span></div>
+      <div class="checklist-item" id="cl5"><div class="checklist-check" onclick="checklistToggle(this,'cl5')"></div><div class="checklist-label">Complete FY26 Cybersecurity Awareness Module</div><div class="checklist-due">Due Jun 1</div></div>
+      <div class="checklist-item" id="cl6"><div class="checklist-check" onclick="checklistToggle(this,'cl6')"></div><div class="checklist-label">Annual GDPR / Data Privacy refresher</div><div class="checklist-due">Due Jun 5</div></div>
+      <div class="checklist-item" id="cl7"><div class="checklist-check" onclick="checklistToggle(this,'cl7')"></div><div class="checklist-label">Acknowledge updated Acceptable Use Policy</div><div class="checklist-due">Due Jun 3</div></div>
+      <div class="checklist-item done"><div class="checklist-check checked"></div><div class="checklist-label">Submit IT asset inventory confirmation</div><div class="checklist-due">Done</div></div>
+      <div class="info-box yellow" style="margin-top:14px">⚠️ Incomplete compliance items may restrict system access after deadline.</div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP EXPENSES -->
+<div class="page" id="page-emp-expenses">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Submitted (MTD)</div><div class="stat-value">₹12,400</div><div class="stat-sub">3 claims this month</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Pending Approval</div><div class="stat-value">₹8,200</div><div class="stat-sub">2 awaiting manager</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Reimbursed</div><div class="stat-value">₹4,200</div><div class="stat-sub">Credited to salary</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">YTD Total</div><div class="stat-value">₹54,800</div><div class="stat-sub">FY 2025-26</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">💳 File New Expense Claim</div></div></div>
+      <div class="leave-form">
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Category</label><select class="finput"><option>Travel (Cab/Flight)</option><option>Accommodation</option><option>Meals & Entertainment</option><option>Office Supplies</option><option>Training & Certification</option><option>Internet / WFH Setup</option><option>Other</option></select></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Amount (₹)</label><input type="number" class="finput" placeholder="0.00" style="padding-left:12px"/></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Date of Expense</label><input type="date" class="finput" style="padding-left:12px" value="2026-05-27"/></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Project / Cost Center</label><select class="finput"><option>Azure Cloud Infra</option><option>Team Operations</option><option>Compliance</option><option>General</option></select></div>
+      </div>
+      <div class="fgroup" style="margin-top:12px;margin-bottom:0"><label class="flabel">Description</label><input type="text" class="finput" placeholder="Brief description of expense…" style="padding-left:12px"/></div>
+      <div style="margin-top:12px;border:2px dashed var(--border2);border-radius:var(--radius-sm);padding:16px;text-align:center;background:var(--surface2);cursor:pointer" onclick="showToast('Select receipt file to upload','blue')"><div style="font-size:20px;margin-bottom:4px">📎</div><div style="font-size:12px;font-weight:600;color:var(--text)">Attach Receipt</div><div style="font-size:10px;color:var(--text2);margin-top:2px">JPG, PNG, PDF — Max 5MB</div></div>
+      <button class="btn-primary" style="width:100%;margin-top:14px" onclick="showToast('Expense claim submitted for approval ✓','green')">Submit Expense Claim</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Recent Claims</div>
+      <div class="expense-item"><div class="expense-icon">✈️</div><div class="expense-info"><div class="expense-name">Flight — Hyderabad to Redmond</div><div class="expense-meta">Jun 15, 2026 · Azure Summit Pre-work</div></div><div style="text-align:right"><div class="expense-amount">₹62,000</div><span class="pill done" style="font-size:9px">Approved</span></div></div>
+      <div class="expense-item"><div class="expense-icon">🏨</div><div class="expense-info"><div class="expense-name">Hotel — Marriott Redmond</div><div class="expense-meta">Jun 15–17, 2026 · 2 nights</div></div><div style="text-align:right"><div class="expense-amount">₹28,400</div><span class="pill done" style="font-size:9px">Approved</span></div></div>
+      <div class="expense-item"><div class="expense-icon">🍽️</div><div class="expense-info"><div class="expense-name">Team Lunch — Client Meeting</div><div class="expense-meta">Jun 22, 2026 · Cloud Strategy</div></div><div style="text-align:right"><div class="expense-amount">₹4,200</div><span class="pill done" style="font-size:9px">Reimbursed</span></div></div>
+      <div class="expense-item"><div class="expense-icon">🚕</div><div class="expense-info"><div class="expense-name">Cab — Office commute (5 days)</div><div class="expense-meta">Jun 24–28, 2026</div></div><div style="text-align:right"><div class="expense-amount">₹3,600</div><span class="pill pending" style="font-size:9px">Pending</span></div></div>
+      <div class="expense-item"><div class="expense-icon">🎓</div><div class="expense-info"><div class="expense-name">Azure Solutions Architect — Exam Fee</div><div class="expense-meta">Jun 20, 2026 · Training</div></div><div style="text-align:right"><div class="expense-amount">₹4,600</div><span class="pill leave" style="font-size:9px">Under Review</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP PERFORMANCE -->
+<div class="page" id="page-emp-performance">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Overall Rating</div><div class="stat-value">4.2/5</div><div class="stat-sub">Exceeds Expectations</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Goals Completed</div><div class="stat-value">7/10</div><div class="stat-sub">FY 2025-26</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Review Due</div><div class="stat-value">Jun 5</div><div class="stat-sub">Self-assessment pending</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Feedback Received</div><div class="stat-value">12</div><div class="stat-sub">From peers this quarter</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">🎯 My Goals — FY 2025-26</div><div class="sec-sub">OKR Tracking</div></div><button class="btn-primary" style="font-size:11px" onclick="showToast('Opening Workday self-assessment…','blue')">Start Self-Assessment</button></div>
+      <div class="perf-goal"><div class="perf-goal-title">Migrate 40% of legacy infra to Azure PaaS</div><div class="perf-goal-desc">Reduce on-prem footprint and improve system reliability through Azure-native services.</div><div class="perf-progress-label"><span>Progress</span><span>72%</span></div><div class="perf-bar"><div class="perf-fill" style="width:72%"></div></div></div>
+      <div class="perf-goal"><div class="perf-goal-title">Lead 3 cross-team knowledge-transfer sessions</div><div class="perf-goal-desc">Share Azure best practices and upskill SDE-I/II team members.</div><div class="perf-progress-label"><span>Progress</span><span>100%</span></div><div class="perf-bar"><div class="perf-fill" style="width:100%;background:linear-gradient(90deg,var(--green),#34d399)"></div></div></div>
+      <div class="perf-goal"><div class="perf-goal-title">Achieve AZ-305 Azure Solutions Architect certification</div><div class="perf-goal-desc">Scheduled for Jul 2026. Study plan in progress.</div><div class="perf-progress-label"><span>Progress</span><span>55%</span></div><div class="perf-bar"><div class="perf-fill" style="width:55%;background:linear-gradient(90deg,var(--yellow),#fcd34d)"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Review History</div>
+      <div class="table-wrap"><table><thead><tr><th>Period</th><th>Type</th><th>Rating</th><th>Status</th></tr></thead><tbody>
+        <tr><td>FY 2024-25</td><td>Annual</td><td style="font-family:var(--mono);color:var(--green)">4.5/5</td><td><span class="pill done">Completed</span></td></tr>
+        <tr><td>FY 2025-26</td><td>Annual</td><td style="font-family:var(--mono);color:var(--text3)">TBD</td><td><span class="pill pending">Pending</span></td></tr>
+      </tbody></table></div>
+      <div class="info-box blue" style="margin-top:14px">💡 Complete Workday self-assessment by June 5 to avoid auto-closure of your review cycle.</div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP E-SIGNATURES -->
+<div class="page" id="page-emp-esignatures">
+  <div class="stat-grid">
+    <div class="stat-card c-red"><div class="stat-label">Pending Signatures</div><div class="stat-value">3</div><div class="stat-sub">Action required</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Signed This Year</div><div class="stat-value">19</div><div class="stat-sub">Documents executed</div></div>
+    <div class="stat-card c-blue"><div class="stat-label">In Review</div><div class="stat-value">2</div><div class="stat-sub">Awaiting counter-sign</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Expiring Soon</div><div class="stat-value">1</div><div class="stat-sub">NDA renewal due</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">✍️ Pending Signatures</div>
+      <div class="esign-item"><div class="esign-icon">📋</div><div class="esign-info"><div class="esign-name">NDA — FY26 Update</div><div class="esign-meta">Sent Jun 22 · HR Legal · Due Jul 1</div></div><button class="btn-sign" onclick="openSignModal('NDA — FY26 Update')">Sign Now</button></div>
+      <div class="esign-item"><div class="esign-icon">📄</div><div class="esign-info"><div class="esign-name">Revised Compensation Letter — L3</div><div class="esign-meta">Sent Jun 25 · HR Compensation · Due Jun 5</div></div><button class="btn-sign" onclick="openSignModal('Revised Compensation Letter — L3')">Sign Now</button></div>
+      <div class="esign-item"><div class="esign-icon">🔐</div><div class="esign-info"><div class="esign-name">Azure Data Processing Agreement</div><div class="esign-meta">Sent Jun 26 · Legal Compliance · Due Jun 3</div></div><button class="btn-sign" onclick="openSignModal('Azure Data Processing Agreement')">Sign Now</button></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Recently Signed</div>
+      <div class="esign-item"><div class="esign-icon">✅</div><div class="esign-info"><div class="esign-name">Offer Letter — L3 Joining</div><div class="esign-meta">Signed Jan 14, 2024</div></div><span class="pill done">Signed</span></div>
+      <div class="esign-item"><div class="esign-icon">✅</div><div class="esign-info"><div class="esign-name">Annual Leave Policy Acknowledgement</div><div class="esign-meta">Signed Feb 02, 2024</div></div><span class="pill done">Signed</span></div>
+      <div class="esign-item"><div class="esign-icon">✅</div><div class="esign-info"><div class="esign-name">FY25 IT Asset Declaration</div><div class="esign-meta">Signed Dec 10, 2025</div></div><span class="pill done">Signed</span></div>
+      <div class="esign-item"><div class="esign-icon">✅</div><div class="esign-info"><div class="esign-name">Employee Handbook Acceptance 2025</div><div class="esign-meta">Signed Nov 28, 2025</div></div><span class="pill done">Signed</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP PINBOARD -->
+<div class="page" id="page-emp-pinboard">
+  <div class="sec-head" style="margin-bottom:0"><div><div class="sec-title" style="font-size:16px">📌 My Pinboard</div><div class="sec-sub">Personal notes, links, and team announcements you've pinned</div></div><button class="btn-primary" style="font-size:11px" onclick="showToast('New pin added to board ✓','green')">+ Add Pin</button></div>
+  <div class="pin-grid">
+    <div class="pin-card yellow-bg"><div class="pin-card-title">📅 June Deadlines</div><div class="pin-card-text">Jun 1 — Cybersecurity training<br>Jun 3 — Azure DPA signed<br>Jun 5 — Workday self-assessment<br>Jun 15 — Q1 infra report final</div><div class="pin-card-date">Pinned Jun 22</div></div>
+    <div class="pin-card blue-bg"><div class="pin-card-title">☁️ Azure Cost Dashboard</div><div class="pin-card-text">Link: portal.azure.com/costmgmt<br>Project: HYD-CloudInfra-2026<br>Budget alert: $12,000 threshold</div><div class="pin-card-date">Pinned Jun 18</div></div>
+    <div class="pin-card green-bg"><div class="pin-card-title">🎯 Q2 OKR Notes</div><div class="pin-card-text">Focus: PaaS migration milestone<br>AZ-305 exam: schedule before June<br>Team hiring: 2 SDE-I positions</div><div class="pin-card-date">Pinned Jun 15</div></div>
+    <div class="pin-card purple-bg"><div class="pin-card-title">🔗 Useful Resources</div><div class="pin-card-text">Azure Docs: docs.microsoft.com<br>MS Learn: learn.microsoft.com<br>Internal Wiki: msengwiki.corp</div><div class="pin-card-date">Pinned Jun 10</div></div>
+    <div class="pin-card red-bg"><div class="pin-card-title">⚠️ Security Notice</div><div class="pin-card-text">Conditional access policy updated Jun 20. All non-Corp devices must re-enroll in Intune by June 1.</div><div class="pin-card-date">Pinned Jun 20 · InfoSec</div></div>
+    <div class="pin-card cyan-bg"><div class="pin-card-title">🏆 Team Shoutout</div><div class="pin-card-text">Priya Reddy's PR #144 approved by architecture board. Great work on the VMSS auto-scaling module! 🎉</div><div class="pin-card-date">Pinned Jun 24</div></div>
+  </div>
+</div>
+
+<!-- EMP ASSETS -->
+<div class="page" id="page-emp-assets">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Assets Assigned</div><div class="stat-value">4</div><div class="stat-sub">Active devices & access</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Due for Return</div><div class="stat-value">0</div><div class="stat-sub">All assets current</div></div>
+    <div class="stat-card c-green"><div class="stat-label">All Verified</div><div class="stat-value">✓</div><div class="stat-sub">Last verified Jun 1</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Next Audit</div><div class="stat-value">Aug 1</div><div class="stat-sub">Quarterly asset review</div></div>
+  </div>
+  <div class="card">
+    <div class="sec-head"><div><div class="sec-title">🖥️ Assets In Your Care</div><div class="sec-sub">IT-assigned company property</div></div><button class="sec-action" onclick="showToast('Raising IT support ticket…','blue')">Request New Asset</button></div>
+    <div class="asset-item"><div class="asset-icon">💻</div><div class="asset-info"><div class="asset-name">Dell XPS 15 9530 — Corporate Laptop</div><div class="asset-id">FF5454333 · Issued Jan 15, 2024</div></div><div style="text-align:right"><span class="pill active-p">Active</span></div></div>
+    <div class="asset-item"><div class="asset-icon">📱</div><div class="asset-info"><div class="asset-name">Samsung Galaxy S24 — Work Phone</div><div class="asset-id">GT55543 · Issued Jan 15, 2024</div></div><div style="text-align:right"><span class="pill active-p">Active</span></div></div>
+    <div class="asset-item"><div class="asset-icon">🏢</div><div class="asset-info"><div class="asset-name">Hyderabad Office Building Access Card</div><div class="asset-id">GT22891 · Issued Jan 15, 2024</div></div><div style="text-align:right"><span class="pill active-p">Active</span></div></div>
+    <div class="asset-item"><div class="asset-icon">🖥️</div><div class="asset-info"><div class="asset-name">Dell UltraSharp 27" External Monitor</div><div class="asset-id">DU8802201 · Issued Feb 01, 2024</div></div><div style="text-align:right"><span class="pill active-p">Active</span></div></div>
+  </div>
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:14px">Position History</div>
+    <div class="pos-item"><div class="pos-dot" style="background:var(--blue)"></div><div class="pos-info"><div class="pos-role">Cloud Architect — L3</div><div class="pos-date">Jan 15, 2024 — Present</div></div><div class="pos-sal">₹34L CTC</div></div>
+  </div>
+</div>
+
+<!-- EMP CAREER -->
+<div class="page" id="page-emp-career">
+  <div class="career-hero">
+    <div style="font-size:36px;margin-bottom:10px">🚀</div>
+    <div class="career-hero-title">Grow Your Career at Microsoft</div>
+    <div class="career-hero-sub">Explore open positions, apply directly, or refer a talented colleague.<br>As an employee, your referrals are prioritized in the hiring process.</div>
+    <div class="career-cta-row">
+      <a href="https://careers.microsoft.com/v2/global/en/home.html" target="_blank" rel="noopener noreferrer" class="btn-career-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:15px;height:15px"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Open Microsoft Careers Portal</a>
+      <button class="btn-career-secondary" onclick="openReferModal('Any Open Position')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:15px;height:15px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>👥 Refer a Colleague</button>
+    </div>
+  </div>
+  <div class="career-stats">
+    <div class="career-stat-card" onclick="openCareers()"><div class="career-stat-num">12,400+</div><div class="career-stat-label">Open Positions Globally</div></div>
+    <div class="career-stat-card" onclick="openCareers()"><div class="career-stat-num">45</div><div class="career-stat-label">Internal Transfer Roles</div></div>
+    <div class="career-stat-card" onclick="openCareers()"><div class="career-stat-num">🇮🇳 340</div><div class="career-stat-label">Roles in India</div></div>
+  </div>
+  <div class="card">
+    <div class="sec-head">
+      <div><div class="sec-title">👥 My Referred Candidates</div><div class="sec-sub">Track status of everyone you've referred · Referred by Vivek Katuri</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="refresh-badge"><div class="refresh-dot"></div>Live status</div><button class="btn-primary" style="font-size:11px" onclick="openReferModal('Any Open Position')">+ New Referral</button></div>
+    </div>
+    <div class="refer-stats-row">
+      <div class="refer-stat-mini"><div class="refer-stat-num" style="color:var(--blue)">6</div><div class="refer-stat-lbl">Total Referred</div></div>
+      <div class="refer-stat-mini"><div class="refer-stat-num" style="color:var(--yellow)">3</div><div class="refer-stat-lbl">Pending</div></div>
+      <div class="refer-stat-mini"><div class="refer-stat-num" style="color:var(--red)">2</div><div class="refer-stat-lbl">Rejected</div></div>
+      <div class="refer-stat-mini"><div class="refer-stat-num" style="color:var(--green)">1</div><div class="refer-stat-lbl">In Process</div></div>
+    </div>
+    <div class="table-wrap">
+      <table class="refer-cand-table">
+        <thead><tr><th>#</th><th>Candidate</th><th>Role Applied</th><th>Referred On</th><th>Last Follow-up</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">01</td>
+            <td><div class="emp-cell"><div class="emp-av av-a" style="width:32px;height:32px;font-size:10px">SBK</div><div><div class="cand-name">Sai Babu Kola</div><div class="cand-id">saibabukola01@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">NOC Analyst</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Network Operations · L1</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">08/04/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">10/04/2026</div><div class="status-note warn">❌ Rejected · Re-refer after 90 days</div></td>
+            <td><span class="pill rejected">Rejected</span></td>
+            <td><button class="follow-btn" onclick="showToast('Re-refer eligible: Sep 28, 2026','yellow')">Re-refer Sep 28</button></td>
+          </tr>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">02</td>
+            <td><div class="emp-cell"><div class="emp-av av-b" style="width:32px;height:32px;font-size:10px">SK</div><div><div class="cand-name">Suresh Krishna</div><div class="cand-id">sureshtondapu3@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">QA Engineer</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Quality Assurance · L3</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">08/04/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">25/05/2026</div><div class="status-note warn">❌ Application rejected at HR screening</div></td>
+            <td><span class="pill rejected">Rejected</span></td>
+            <td><button class="follow-btn" onclick="showToast('Suresh Krishna rejected at HR screening','red')">View Details</button></td>
+          </tr>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">03</td>
+            <td><div class="emp-cell"><div class="emp-av av-c" style="width:32px;height:32px;font-size:10px">SS</div><div><div class="cand-name">Sai Sandeep</div><div class="cand-id">saisandeep@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">Linux Engineer</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Infrastructure · L4</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">09/04/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">20/06/2026</div><div class="status-note ok">✓ HR cleared · Technical round scheduled</div></td>
+            <td><span class="pill inprog">In Progress</span></td>
+            <td><button class="follow-btn" onclick="openFollowup('Sai Sandeep')">Follow Up</button></td>
+          </tr>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">04</td>
+            <td><div class="emp-cell"><div class="emp-av av-d" style="width:32px;height:32px;font-size:10px">AS</div><div><div class="cand-name">Aditya Sharma</div><div class="cand-id">aditya.sharma@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">SDE III — DevOps</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Site Reliability · L5</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">18/03/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">05/04/2026</div><div class="status-note ok">✓ Technical Round 1 cleared</div></td>
+            <td><span class="pill inprog">In Process</span></td>
+            <td><button class="follow-btn" onclick="showToast('Aditya in Technical Round 2 — no action needed yet','blue')">Track</button></td>
+          </tr>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">05</td>
+            <td><div class="emp-cell"><div class="emp-av av-f" style="width:32px;height:32px;font-size:10px">MA</div><div><div class="cand-name">Mehta Akash</div><div class="cand-id">mehta.akash@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">Service Desk Analyst</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">IT Support · L2</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">24/06/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">—</div><div class="status-note">Resume submitted · Awaiting HR review</div></td>
+            <td><span class="pill pending">Pending</span></td>
+            <td><button class="follow-btn" onclick="openFollowup('Mehta Akash')">Follow Up</button></td>
+          </tr>
+          <tr>
+            <td style="color:var(--text3);font-family:var(--mono)">06</td>
+            <td><div class="emp-cell"><div class="emp-av av-c" style="width:32px;height:32px;font-size:10px">SC</div><div><div class="cand-name">Andavarapu Sai Charan</div><div class="cand-id">saicharan.andavarapu@gmail.com</div></div></div></td>
+            <td><div style="font-size:12px;font-weight:600;color:var(--text)">Service Desk Analyst</div><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">IT Support · L1</div></td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--text2)">28/06/2026</td>
+            <td><div style="font-family:var(--mono);font-size:11px;color:var(--text2)">—</div><div class="status-note">Resume submitted · Awaiting HR review</div></td>
+            <td><span class="pill pending">Pending</span></td>
+            <td><button class="follow-btn" onclick="openFollowup('Andavarapu Sai Charan')">Follow Up</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="info-box yellow" style="margin-top:14px">❌ <strong style="color:var(--text)">Sai Babu Kola</strong> — Rejected. Re-refer eligible after <strong style="color:var(--text)">Sep 28, 2026</strong> (90-day cooldown from Jun 28). &nbsp;|&nbsp; <strong style="color:var(--text)">Suresh Krishna</strong> — Rejected at HR screening stage.</div>
+    <div class="info-box green" style="margin-top:8px">🎁 Referral bonus: <strong style="color:var(--green)">₹50,000</strong> per hire · Aditya Sharma in Technical Round 2 · Sai Sandeep in Technical pipeline · Mehta Akash (L2) & Sai Charan (L1) under HR review.</div>
+  </div>
+  <div class="referral-panel">
+    <div class="referral-panel-title">➕ Refer Someone New</div>
+    <div class="referral-panel-sub">Know someone great? Quick-refer them below or click "Add More Details" for a full referral form.</div>
+    <div class="refer-form-grid">
+      <div class="fgroup" style="margin-bottom:0"><label class="flabel">Referral's Name</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><input class="finput" type="text" placeholder="Full name" id="quick-refer-name"/></div></div>
+      <div class="fgroup" style="margin-bottom:0"><label class="flabel">Referral's Email</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><input class="finput" type="email" placeholder="email@company.com" id="quick-refer-email"/></div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn-primary" style="font-size:12px" onclick="submitQuickReferral()">Submit Referral →</button>
+      <button class="btn-secondary" style="font-size:12px" onclick="openReferModal('Any Open Position')">Add More Details</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sec-head"><div><div class="sec-title">Featured Open Roles</div><div class="sec-sub">Curated for your profile · Click "Apply Now" or "Refer" someone</div></div><a href="https://careers.microsoft.com/v2/global/en/home.html" target="_blank" rel="noopener noreferrer" class="sec-action">View all →</a></div>
+    <div class="career-filters">
+      <button class="career-filter-btn active" onclick="filterCareer(this,'all')">All Roles</button>
+      <button class="career-filter-btn" onclick="filterCareer(this,'engineering')">Engineering</button>
+      <button class="career-filter-btn" onclick="filterCareer(this,'cloud')">Cloud & AI</button>
+      <button class="career-filter-btn" onclick="filterCareer(this,'product')">Product</button>
+      <button class="career-filter-btn" onclick="filterCareer(this,'internal')">Internal Transfer</button>
+    </div>
+    <div class="career-jobs" id="career-jobs-list">
+      <div class="career-job-card" data-cat="cloud engineering"><div class="career-job-icon" style="background:rgba(14,165,233,0.12)">☁️</div><div><div class="career-job-title">Senior Cloud Solutions Architect</div><div class="career-job-meta"><span>📍 Hyderabad, India</span><span>🏢 Azure Engineering</span><span>⬆️ L5</span><span class="pill active-p" style="font-size:9px">Internal Transfer</span></div></div><div class="career-job-actions"><button class="btn-apply-now" onclick="openCareers()">Apply Now ↗</button><button class="btn-refer-now" onclick="openReferModal('Senior Cloud Solutions Architect')">👥 Refer</button></div></div>
+      <div class="career-job-card" data-cat="cloud engineering"><div class="career-job-icon" style="background:rgba(139,92,246,0.12)">🤖</div><div><div class="career-job-title">Principal AI/ML Engineer — Azure OpenAI</div><div class="career-job-meta"><span>📍 Hyderabad, India</span><span>🏢 AI Platform</span><span>⬆️ L7</span></div></div><div class="career-job-actions"><button class="btn-apply-now" onclick="openCareers()">Apply Now ↗</button><button class="btn-refer-now" onclick="openReferModal('Principal AI/ML Engineer — Azure OpenAI')">👥 Refer</button></div></div>
+      <div class="career-job-card" data-cat="product"><div class="career-job-icon" style="background:rgba(16,185,129,0.12)">📊</div><div><div class="career-job-title">Group Product Manager — Microsoft 365</div><div class="career-job-meta"><span>📍 Redmond, USA</span><span>🏢 M365 Product</span><span>⬆️ L65</span></div></div><div class="career-job-actions"><button class="btn-apply-now" onclick="openCareers()">Apply Now ↗</button><button class="btn-refer-now" onclick="openReferModal('Group Product Manager — Microsoft 365')">👥 Refer</button></div></div>
+      <div class="career-job-card" data-cat="engineering"><div class="career-job-icon" style="background:rgba(245,158,11,0.12)">🔧</div><div><div class="career-job-title">SDE III — DevOps & Site Reliability</div><div class="career-job-meta"><span>📍 Bangalore, India</span><span>🏢 Infrastructure</span><span>⬆️ L5</span></div></div><div class="career-job-actions"><button class="btn-apply-now" onclick="openCareers()">Apply Now ↗</button><button class="btn-refer-now" onclick="openReferModal('SDE III — DevOps & Site Reliability')">👥 Refer</button></div></div>
+      <div class="career-job-card" data-cat="cloud engineering internal"><div class="career-job-icon" style="background:rgba(6,182,212,0.12)">🌐</div><div><div class="career-job-title">Cloud Infrastructure Lead — India Region</div><div class="career-job-meta"><span>📍 Hyderabad, India</span><span>🏢 Cloud Engineering</span><span>⬆️ L5</span><span class="pill active-p" style="font-size:9px">Internal Transfer</span></div></div><div class="career-job-actions"><button class="btn-apply-now" onclick="openCareers()">Apply Now ↗</button><button class="btn-refer-now" onclick="openReferModal('Cloud Infrastructure Lead — India Region')">👥 Refer</button></div></div>
+    </div>
+    <div class="info-box blue">💡 <strong style="color:var(--text)">Pro Tip:</strong> As a Microsoft employee, your referrals are prioritized. Use the "Refer" button on any role to fast-track your contact through the hiring pipeline.</div>
+  </div>
+</div>
+
+<!-- EMP PROFILE -->
+<div class="page" id="page-emp-profile">
+  <div class="profile-hero">
+    <div class="profile-av">VK</div>
+    <div>
+      <div class="profile-name">Vivek Katuri</div>
+      <div class="profile-role">Cloud Architect — L3</div>
+      <div class="profile-id">EMP ID: MS-IND-HYD-10234 · L3 · Cloud Engineering</div>
+      <div class="profile-tags"><span class="ptag">Azure</span><span class="ptag">Cloud Infra</span><span class="ptag">Hyderabad Office</span><span class="ptag">L3 — Cloud Architect</span><span class="ptag">Engineering</span></div>
+    </div>
+    <div class="profile-actions"><button class="btn-secondary">Edit Profile</button><button class="btn-primary" onclick="showToast('Payslip downloaded','green')">Download Payslip</button></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Personal Information</div>
+      <div class="info-grid">
+        <div><div class="info-label">Full Name</div><div class="info-value">Vivek Katuri</div></div>
+        <div><div class="info-label">Email</div><div class="info-value" style="font-size:12px">vivekkaturi01@microsoft.com</div></div>
+        <div><div class="info-label">Location</div><div class="info-value">Hyderabad, India</div></div>
+        <div><div class="info-label">Timezone</div><div class="info-value">IST (UTC+5:30)</div></div>
+        <div><div class="info-label">Department</div><div class="info-value">Cloud Engineering</div></div>
+        <div><div class="info-label">Reports To</div><div class="info-value">Satya R. — VP Engineering</div></div>
+        <div><div class="info-label">Joined</div><div class="info-value">Jan 15, 2024</div></div>
+        <div><div class="info-label">Employee Type</div><div class="info-value">Full-Time · Permanent</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Documents & Compliance</div>
+      <div class="pay-row"><div class="pay-label" style="display:flex;align-items:center;gap:10px;color:var(--text)"><span style="font-size:18px">📄</span><div>Form 16 — FY 2024-25<div style="font-size:10px;color:var(--text3)">Income Tax Certificate</div></div></div><button class="btn-secondary" style="font-size:11px;padding:5px 10px" onclick="showToast('Form 16 downloading…','green')">Download</button></div>
+      <div class="pay-row"><div class="pay-label" style="display:flex;align-items:center;gap:10px;color:var(--text)"><span style="font-size:18px">📋</span><div>Payslip — Jun 2026<div style="font-size:10px;color:var(--text3)">PDF · Encrypted</div></div></div><button class="btn-primary" style="font-size:11px;padding:5px 10px" onclick="showToast('Payslip downloaded','green')">Download</button></div>
+      <div class="pay-row"><div class="pay-label" style="display:flex;align-items:center;gap:10px;color:var(--text)"><span style="font-size:18px">🔐</span><div>Offer Letter<div style="font-size:10px;color:var(--text3)">Digitally Signed · Jan 2024</div></div></div><button class="btn-secondary" style="font-size:11px;padding:5px 10px" onclick="showToast('Opening offer letter…','blue')">View</button></div>
+      <div class="pay-row"><div class="pay-label" style="display:flex;align-items:center;gap:10px;color:var(--text)"><span style="font-size:18px">📊</span><div>Performance Review 2025<div style="font-size:10px;color:var(--text3)">Score: Exceeds Expectations</div></div></div><button class="btn-secondary" style="font-size:11px;padding:5px 10px" onclick="goPage('emp-performance')">View</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP LEAVE -->
+<div class="page" id="page-emp-leave">
+  <div class="leave-bal-grid">
+    <div class="leave-bal"><div class="leave-bal-num" style="color:var(--blue)">12</div><div class="leave-bal-type">Casual Leave</div></div>
+    <div class="leave-bal"><div class="leave-bal-num" style="color:var(--green)">8</div><div class="leave-bal-type">Sick Leave</div></div>
+    <div class="leave-bal"><div class="leave-bal-num" style="color:var(--yellow)">18</div><div class="leave-bal-type">Earned Leave</div></div>
+    <div class="leave-bal"><div class="leave-bal-num" style="color:var(--purple)">3</div><div class="leave-bal-type">Optional Holiday</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Apply for Leave</div>
+      <div class="leave-form">
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Leave Type</label><select class="finput"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Optional Holiday</option></select></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Start Date</label><input type="date" class="finput" value="2026-06-28" style="padding-left:12px"/></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">End Date</label><input type="date" class="finput" value="2026-06-30" style="padding-left:12px"/></div>
+        <div class="fgroup" style="margin-bottom:0"><label class="flabel">Reason</label><input type="text" class="finput" placeholder="Brief reason…" style="padding-left:12px"/></div>
+      </div>
+      <button class="btn-primary" style="margin-top:14px;width:100%" onclick="showToast('Leave request submitted — awaiting approval','yellow')">Submit Request</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Leave History</div>
+      <div class="table-wrap"><table><thead><tr><th>Type</th><th>Period</th><th>Days</th><th>Status</th></tr></thead><tbody>
+        <tr><td>Casual</td><td style="font-family:var(--mono);font-size:11px">Jun 10–11</td><td>2</td><td><span class="pill done">Approved</span></td></tr>
+        <tr><td>Sick</td><td style="font-family:var(--mono);font-size:11px">Jul 3</td><td>1</td><td><span class="pill done">Approved</span></td></tr>
+        <tr><td>Earned</td><td style="font-family:var(--mono);font-size:11px">Jun 28–30</td><td>3</td><td><span class="pill leave">Pending</span></td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP PAYROLL -->
+<div class="page" id="page-emp-payroll">
+  <div class="stat-grid">
+    <div class="stat-card c-green"><div class="stat-label">Gross Salary</div><div class="stat-value">₹2.86L</div><div class="stat-sub">Basic + HRA + Allowances</div></div>
+    <div class="stat-card c-red"><div class="stat-label">Deductions</div><div class="stat-value">₹50K</div><div class="stat-sub">PF + TDS</div></div>
+    <div class="stat-card c-blue"><div class="stat-label">Net Take Home</div><div class="stat-value">₹2.36L</div><div class="stat-sub">Credited Jun 28</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">YTD Tax Paid</div><div class="stat-value">₹2.6L</div><div class="stat-sub">FY 2025–26</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Payslip — Jun 2026</div>
+      <div class="pay-row"><div class="pay-label">Basic Salary</div><div class="pay-val pos">₹1,80,000</div></div>
+      <div class="pay-row"><div class="pay-label">HRA Allowance</div><div class="pay-val pos">₹72,000</div></div>
+      <div class="pay-row"><div class="pay-label">Special Allowance</div><div class="pay-val pos">₹34,000</div></div>
+      <div class="pay-row"><div class="pay-label">Performance Bonus</div><div class="pay-val pos">₹15,000</div></div>
+      <div class="pay-row"><div class="pay-label">Internet & WFH</div><div class="pay-val pos">₹5,000</div></div>
+      <div class="pay-row" style="border-top:1px solid var(--border2);padding-top:12px;margin-top:2px"><div class="pay-label">Provident Fund (PF)</div><div class="pay-val neg">−₹21,600</div></div>
+      <div class="pay-row"><div class="pay-label">TDS (Income Tax)</div><div class="pay-val neg">−₹28,400</div></div>
+      <div class="pay-row" style="padding-top:12px;border-top:2px solid var(--border2)"><div class="pay-label" style="font-weight:600;color:var(--text);font-size:13px">Net Take Home</div><div class="pay-val tot" style="font-size:15px">₹2,36,000</div></div>
+      <button class="btn-primary" style="margin-top:14px;width:100%" onclick="showToast('Payslip PDF downloaded','green')">Download Payslip PDF</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Payroll Integrations</div>
+      <div class="int-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="int-tile" onclick="showToast('Opening NEFT transfer details…','blue')"><div class="int-icon" style="background:rgba(14,165,233,0.12);font-size:17px">🏦</div><div><div class="int-name">Bank NEFT</div><div class="int-status">Auto-linked</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening PF portal…','blue')"><div class="int-icon" style="background:rgba(16,185,129,0.12);font-size:17px">🛡️</div><div><div class="int-name">EPFO / PF</div><div class="int-status">Connected</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening income tax portal…','blue')"><div class="int-icon" style="background:rgba(245,158,11,0.12);font-size:17px">📊</div><div><div class="int-name">TDS / ITR</div><div class="int-status">Auto-filed</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening Workday payroll…','blue')"><div class="int-icon" style="background:rgba(139,92,246,0.12);font-size:17px">💼</div><div><div class="int-name">Workday</div><div class="int-status">Synced</div></div></div>
+      </div>
+      <div class="info-box blue" style="margin-top:14px">💡 Form 16 will be available for download after July 15, 2026 (FY end).</div>
+    </div>
+  </div>
+</div>
+
+<!-- EMP ATTENDANCE -->
+<div class="page" id="page-emp-attendance">
+  <div class="stat-grid">
+    <div class="stat-card c-green"><div class="stat-label">Days Present</div><div class="stat-value">22</div><div class="stat-sub">Jun 2026</div></div>
+    <div class="stat-card c-blue"><div class="stat-label">WFH Days</div><div class="stat-value">4</div><div class="stat-sub">Approved WFH</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Leave Taken</div><div class="stat-value">1</div><div class="stat-sub">Sick leave — Jul 3</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Attendance Rate</div><div class="stat-value">96%</div><div class="stat-sub"><span class="delta up">↑ vs 93%</span> last month</div></div>
+  </div>
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:4px">Check-in Log — Jun 2026</div>
+    <div class="sec-sub" style="margin-bottom:14px">Biometric + App geo-tag · IST timezone</div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Hours</th><th>Device</th><th>Status</th></tr></thead><tbody>
+      <tr><td style="font-family:var(--mono);font-size:11px">Jun 26, Thu</td><td style="font-family:var(--mono);font-size:11px">09:04 AM</td><td style="font-family:var(--mono);font-size:11px">07:22 PM</td><td style="font-family:var(--mono);font-size:11px">10h 18m</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+      <tr><td style="font-family:var(--mono);font-size:11px">Jun 25, Wed</td><td style="font-family:var(--mono);font-size:11px">09:11 AM</td><td style="font-family:var(--mono);font-size:11px">07:05 PM</td><td style="font-family:var(--mono);font-size:11px">9h 54m</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+      <tr><td style="font-family:var(--mono);font-size:11px">Jun 24, Tue</td><td style="font-family:var(--mono);font-size:11px">09:00 AM</td><td style="font-family:var(--mono);font-size:11px">06:48 PM</td><td style="font-family:var(--mono);font-size:11px">9h 48m</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+      <tr><td style="font-family:var(--mono);font-size:11px">Jun 21, Sat</td><td style="font-family:var(--mono);font-size:11px">09:30 AM</td><td style="font-family:var(--mono);font-size:11px">06:30 PM</td><td style="font-family:var(--mono);font-size:11px">9h 00m</td><td>App (Mobile)</td><td><span class="pill wfh">WFH</span></td></tr>
+      <tr><td style="font-family:var(--mono);font-size:11px">Jun 20, Fri</td><td style="font-family:var(--mono);font-size:11px">09:02 AM</td><td style="font-family:var(--mono);font-size:11px">08:14 PM</td><td style="font-family:var(--mono);font-size:11px">11h 12m</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     HR PAGES
+════════════════════════════════════════════════ -->
+
+<!-- HR DASHBOARD -->
+<div class="page" id="page-hr-dashboard">
+  <div class="welcome-banner hr-banner">
+    <div class="welcome-left">
+      <div class="welcome-av" style="background:linear-gradient(135deg,#8764b8,#4b1f8e)">PS</div>
+      <div>
+        <div class="welcome-name">Good morning, Preethi Sharma 👋</div>
+        <div class="welcome-sub">HR Manager · Global &nbsp;·&nbsp; MS-IND-HYD-00021 &nbsp;·&nbsp; Human Resources &nbsp;·&nbsp; Hyderabad</div>
+      </div>
+    </div>
+    <div class="welcome-right">
+      <div class="welcome-stat"><div class="welcome-stat-num" style="color:#fff">10,234</div><div class="welcome-stat-lbl">Employees</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num" style="color:#fff">85.4%</div><div class="welcome-stat-lbl">Attendance</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num" style="color:#fff">47</div><div class="welcome-stat-lbl">Pending</div></div>
+      <div class="welcome-stat"><div class="welcome-stat-num" style="color:#fff">₹8.2Cr</div><div class="welcome-stat-lbl">Payroll</div></div>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Total Employees</div><div class="stat-value">10,234</div><div class="stat-sub"><span class="delta up">↑ 2.4%</span> vs last quarter</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Present Today</div><div class="stat-value">8,741</div><div class="stat-sub"><span class="delta up">85.4%</span> attendance</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Pending Approvals</div><div class="stat-value">47</div><div class="stat-sub"><span class="delta dn">↑ 12</span> since yesterday</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Monthly Payroll</div><div class="stat-value">₹8.2Cr</div><div class="stat-sub">+USD 1.1M cross-region</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">Team Attendance</div><div class="sec-sub">Today · All timezones</div></div><button class="sec-action" onclick="goPage('hr-attendance')">View all →</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Location</th><th>Check-In</th><th>Status</th></tr></thead><tbody>
+        <tr><td><div class="emp-cell"><div class="emp-av av-a">VK</div><div><div class="emp-name">Vivek Katuri</div><div class="emp-id">MS-IND-HYD-10234</div></div></div></td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--blue)"></span>HYD</span></td><td style="font-family:var(--mono);font-size:11px">09:04 AM</td><td><span class="pill present">Present</span></td></tr>
+        <tr><td><div class="emp-cell"><div class="emp-av av-b">PR</div><div><div class="emp-name">Priya Reddy</div><div class="emp-id">MS-IND-HYD-10891</div></div></div></td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--blue)"></span>HYD</span></td><td style="font-family:var(--mono);font-size:11px">08:58 AM</td><td><span class="pill present">Present</span></td></tr>
+        <tr><td><div class="emp-cell"><div class="emp-av av-c">AM</div><div><div class="emp-name">Arjun Mehta</div><div class="emp-id">MS-IND-BLR-10345</div></div></div></td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--yellow)"></span>BLR</span></td><td style="font-family:var(--mono);font-size:11px">09:22 AM</td><td><span class="pill wfh">WFH</span></td></tr>
+        <tr><td><div class="emp-cell"><div class="emp-av av-d">SK</div><div><div class="emp-name">Sarah Khan</div><div class="emp-id">MS-UK-LON-20123</div></div></div></td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--purple)"></span>LON</span></td><td style="font-family:var(--mono);font-size:11px">—</td><td><span class="pill leave">On Leave</span></td></tr>
+        <tr><td><div class="emp-cell"><div class="emp-av av-e">MT</div><div><div class="emp-name">Mike Torres</div><div class="emp-id">MS-US-RED-30012</div></div></div></td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--green)"></span>RED</span></td><td style="font-family:var(--mono);font-size:11px">—</td><td><span class="pill absent">Absent</span></td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">Pending Approvals</div><div class="sec-sub">HR queue</div></div><button class="sec-action">See all 47 →</button></div>
+      <div class="approval-item"><div class="emp-av av-b" style="width:34px;height:34px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0">PR</div><div class="approval-info"><div class="approval-name">Priya Reddy</div><div class="approval-desc">Earned Leave · 3 days</div><div class="approval-meta">Jun 28–30 · HYD Team</div></div><div class="approval-actions"><button class="btn-approve" onclick="approveItem(this)">Approve</button><button class="btn-decline">Decline</button></div></div>
+      <div class="approval-item"><div class="emp-av av-c" style="width:34px;height:34px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0">AM</div><div class="approval-info"><div class="approval-name">Arjun Mehta</div><div class="approval-desc">WFH Request · 5 days</div><div class="approval-meta">Jun 27–31 · BLR Team</div></div><div class="approval-actions"><button class="btn-approve" onclick="approveItem(this)">Approve</button><button class="btn-decline">Decline</button></div></div>
+      <div class="approval-item"><div class="emp-av av-d" style="width:34px;height:34px;font-size:12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex-shrink:0">RN</div><div class="approval-info"><div class="approval-name">Ravi Nair</div><div class="approval-desc">Overtime · 12 hrs</div><div class="approval-meta">Jun 25–26 · HYD Infra</div></div><div class="approval-actions"><button class="btn-approve" onclick="approveItem(this)">Approve</button><button class="btn-decline">Decline</button></div></div>
+    </div>
+  </div>
+  <div class="three-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Attendance by Region</div>
+      <div class="bar-row"><div class="bar-label">Hyderabad</div><div class="bar-track"><div class="bar-fill blue" style="width:89%"></div></div><div class="bar-val">89%</div></div>
+      <div class="bar-row"><div class="bar-label">Bangalore</div><div class="bar-track"><div class="bar-fill green" style="width:84%"></div></div><div class="bar-val">84%</div></div>
+      <div class="bar-row"><div class="bar-label">Redmond</div><div class="bar-track"><div class="bar-fill yellow" style="width:91%"></div></div><div class="bar-val">91%</div></div>
+      <div class="bar-row"><div class="bar-label">London</div><div class="bar-track"><div class="bar-fill purple" style="width:78%"></div></div><div class="bar-val">78%</div></div>
+      <div class="bar-row"><div class="bar-label">Dublin</div><div class="bar-track"><div class="bar-fill red" style="width:72%"></div></div><div class="bar-val">72%</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">HR Notifications</div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--red)"></div><div class="n-text">Payroll deadline in 3 days<span>India auto-trigger Jun 28</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--yellow)"></div><div class="n-text">7 leave approvals pending<span>Oldest: 2 days unanswered</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--blue)"></div><div class="n-text">Azure AD sync complete<span>10,234 identities refreshed</span></div></div>
+      <div class="notif-item"><div class="n-dot" style="background:var(--purple)"></div><div class="n-text">New hire joining Monday<span>Deepika Nair · SDE-I · HYD</span></div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Payroll — Jun 2026</div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇮🇳</span><div>India<div class="pr-sub">PF + TDS + ESI</div></div></div><div class="pr-val">₹8.2Cr</div></div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇺🇸</span><div>United States</div></div><div class="pr-val">$2.9M</div></div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇬🇧</span><div>UK / Europe</div></div><div class="pr-val">€1.4M</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HR RECRUITMENT -->
+<div class="page" id="page-hr-recruitment">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Open Positions</div><div class="stat-value">28</div><div class="stat-sub">Across all regions</div></div>
+    <div class="stat-card c-green"><div class="stat-label">Applications (MTD)</div><div class="stat-value">342</div><div class="stat-sub">+87 employee referrals</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Interviews Scheduled</div><div class="stat-value">19</div><div class="stat-sub">This week</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Offers Extended</div><div class="stat-value">6</div><div class="stat-sub">3 accepted · 2 pending</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-head"><div><div class="sec-title">🎯 Active Candidates</div><div class="sec-sub">Tracking pipeline</div></div><button class="btn-primary" style="font-size:11px" onclick="showToast('Opening ATS system…','blue')">Open Full ATS</button></div>
+      <div class="recruit-card"><div class="recruit-header"><div><div class="recruit-name">Aditya Sharma</div><div class="recruit-role">Applied: SDE III — DevOps · Referral: Vivek Katuri</div></div><span class="pill inprog">Interview</span></div><div class="recruit-steps"><div class="recruit-step done"></div><div class="recruit-step done"></div><div class="recruit-step active"></div><div class="recruit-step"></div><div class="recruit-step"></div></div><div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:6px">Applied → Screened → Technical Round 1 → Technical Round 2 → Offer</div></div>
+      <div class="recruit-card"><div class="recruit-header"><div><div class="recruit-name">Sneha Krishnamurthy</div><div class="recruit-role">Applied: Cloud Architect L5 · Direct</div></div><span class="pill pending">Screening</span></div><div class="recruit-steps"><div class="recruit-step done"></div><div class="recruit-step active"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div></div></div>
+      <div class="recruit-card"><div class="recruit-header"><div><div class="recruit-name">Sai Babu Kola</div><div class="recruit-role">Applied: NOC Analyst · Referral: Vivek Katuri</div></div><span class="pill rejected">Rejected</span></div><div class="recruit-steps"><div class="recruit-step done"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div></div><div style="font-size:10px;color:var(--red);font-family:var(--mono);margin-top:6px">❌ Rejected · Re-refer eligible: Sep 28, 2026 (90-day cooldown)</div></div>
+      <div class="recruit-card"><div class="recruit-header"><div><div class="recruit-name">Mehta Akash</div><div class="recruit-role">Applied: Service Desk Analyst L2 · Referral: Vivek Katuri</div></div><span class="pill pending">Pending</span></div><div class="recruit-steps"><div class="recruit-step active"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div></div><div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:6px">Resume submitted 24/06/2026 · Awaiting HR review</div></div>
+      <div class="recruit-card"><div class="recruit-header"><div><div class="recruit-name">Andavarapu Sai Charan</div><div class="recruit-role">Applied: Service Desk Analyst L1 · Referral: Vivek Katuri</div></div><span class="pill pending">Pending</span></div><div class="recruit-steps"><div class="recruit-step active"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div><div class="recruit-step"></div></div><div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:6px">Resume submitted 28/06/2026 · Awaiting HR review</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:14px">Referral Summary</div>
+      <div class="bar-row"><div class="bar-label">Total Refs</div><div class="bar-track"><div class="bar-fill blue" style="width:87%"></div></div><div class="bar-val">87</div></div>
+      <div class="bar-row"><div class="bar-label">In Pipeline</div><div class="bar-track"><div class="bar-fill green" style="width:48%"></div></div><div class="bar-val">42</div></div>
+      <div class="bar-row"><div class="bar-label">Hired (MTD)</div><div class="bar-track"><div class="bar-fill yellow" style="width:14%"></div></div><div class="bar-val">12</div></div>
+      <div class="bar-row"><div class="bar-label">Bonus Paid</div><div class="bar-track"><div class="bar-fill purple" style="width:30%"></div></div><div class="bar-val">26</div></div>
+      <div class="info-box blue">📊 Referral hire rate: <strong style="color:var(--blue)">31%</strong> vs direct: <strong style="color:var(--text2)">18%</strong>. Employee referrals close 2× faster.</div>
+    </div>
+  </div>
+</div>
+
+<!-- HR EMPLOYEES -->
+<div class="page" id="page-hr-employees">
+  <div class="search-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search by name, ID, location, department…" id="emp-search" oninput="filterEmp()"/></div>
+  <div class="card">
+    <div class="sec-head"><div><div class="sec-title">Employee Directory</div><div class="sec-sub">10,234 employees · 5 locations</div></div><button class="btn-primary" style="font-size:11px" onclick="showToast('Add employee form opening…','blue')">+ Add Employee</button></div>
+    <div class="table-wrap"><table id="emp-table"><thead><tr><th>Employee</th><th>EMP ID</th><th>Location</th><th>Department</th><th>Level</th><th>Status</th></tr></thead><tbody>
+      <tr><td><div class="emp-cell"><div class="emp-av av-a">VK</div><div><div class="emp-name">Vivek Katuri</div><div class="emp-id">Cloud Architect</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-IND-HYD-10234</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--blue)"></span>Hyderabad</span></td><td>Engineering</td><td>L3</td><td><span class="pill active-p">Active</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-b">PR</div><div><div class="emp-name">Priya Reddy</div><div class="emp-id">SDE-II</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-IND-HYD-10891</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--blue)"></span>Hyderabad</span></td><td>Engineering</td><td>L4</td><td><span class="pill active-p">Active</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-c">AM</div><div><div class="emp-name">Arjun Mehta</div><div class="emp-id">Product Manager</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-IND-BLR-10345</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--yellow)"></span>Bangalore</span></td><td>Product</td><td>L3</td><td><span class="pill wfh">WFH</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-d">SK</div><div><div class="emp-name">Sarah Khan</div><div class="emp-id">Data Scientist</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-UK-LON-20123</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--purple)"></span>London</span></td><td>AI Research</td><td>L3</td><td><span class="pill leave">On Leave</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-e">MT</div><div><div class="emp-name">Mike Torres</div><div class="emp-id">DevOps Engineer</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-US-RED-30012</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--green)"></span>Redmond</span></td><td>Infrastructure</td><td>L4</td><td><span class="pill absent">Absent</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-a">CN</div><div><div class="emp-name">Ciara Nolan</div><div class="emp-id">HR Business Partner</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-IE-DUB-40056</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--cyan)"></span>Dublin</span></td><td>HR</td><td>L4</td><td><span class="pill active-p">Active</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-f">DN</div><div><div class="emp-name">Deepika Nair</div><div class="emp-id">SDE-I · New Hire</div></div></div></td><td style="font-family:var(--mono);font-size:11px">MS-IND-HYD-10501</td><td><span class="loc-tag"><span class="loc-dot" style="background:var(--blue)"></span>Hyderabad</span></td><td>Engineering</td><td>L3</td><td><span class="pill inprog">Onboarding</span></td></tr>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- HR PAYROLL -->
+<div class="page" id="page-hr-payroll">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">India Payroll</div><div class="stat-value">₹8.2Cr</div><div class="stat-sub">PF · ESI · TDS</div></div>
+    <div class="stat-card c-green"><div class="stat-label">US Payroll</div><div class="stat-value">$2.9M</div><div class="stat-sub">Federal + Benefits</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">Europe Payroll</div><div class="stat-value">€1.4M</div><div class="stat-sub">PAYE · NI · Local</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Status</div><div class="stat-value" style="font-size:17px;margin-top:6px">Processing</div><div class="stat-sub"><span class="delta dn">Due Jun 28</span></div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Payroll Calendar — Jun 2026</div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇮🇳</span>India</div><div style="font-size:11px;font-family:var(--mono);color:var(--yellow)">Jun 28 · Auto-trigger</div></div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇺🇸</span>United States</div><div style="font-size:11px;font-family:var(--mono);color:var(--green)">Jun 29 · Direct Deposit</div></div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇬🇧</span>United Kingdom</div><div style="font-size:11px;font-family:var(--mono);color:var(--green)">Jun 27 · Processed ✓</div></div>
+      <div class="payroll-region-row"><div class="pr-left"><span class="pr-flag">🇮🇪</span>Ireland</div><div style="font-size:11px;font-family:var(--mono);color:var(--green)">Jun 27 · Processed ✓</div></div>
+      <button class="btn-primary" style="margin-top:14px;width:100%" onclick="showToast('Triggering India payroll run…','yellow')">Trigger India Payroll Run</button>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Payroll & Other Integrations</div>
+      <div class="int-grid">
+        <div class="int-tile" onclick="showToast('Opening SAP HANA payroll…','blue')"><div class="int-icon" style="background:rgba(14,165,233,0.12);font-size:16px">⚙️</div><div><div class="int-name">SAP HANA</div><div class="int-status">Connected</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening ADP portal…','blue')"><div class="int-icon" style="background:rgba(16,185,129,0.12);font-size:16px">💼</div><div><div class="int-name">ADP</div><div class="int-status">US Payroll</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening Workday…','blue')"><div class="int-icon" style="background:rgba(139,92,246,0.12);font-size:16px">🌐</div><div><div class="int-name">Workday</div><div class="int-status">HCM Sync</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening EPFO dashboard…','blue')"><div class="int-icon" style="background:rgba(245,158,11,0.12);font-size:16px">🛡️</div><div><div class="int-name">EPFO</div><div class="int-status">PF Filing</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening bank transfer…','blue')"><div class="int-icon" style="background:rgba(6,182,212,0.12);font-size:16px">🏦</div><div><div class="int-name">NEFT/RTGS</div><div class="int-status">Auto-credit</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening GSTN portal…','blue')"><div class="int-icon" style="background:rgba(244,63,94,0.12);font-size:16px">📋</div><div><div class="int-name">GSTN</div><div class="int-status">Tax Filing</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HR ATTENDANCE -->
+<div class="page" id="page-hr-attendance">
+  <div class="stat-grid">
+    <div class="stat-card c-blue"><div class="stat-label">Checked In</div><div class="stat-value">8,741</div><div class="stat-sub">All regions</div></div>
+    <div class="stat-card c-yellow"><div class="stat-label">WFH Today</div><div class="stat-value">892</div><div class="stat-sub">Biometric bypassed</div></div>
+    <div class="stat-card c-green"><div class="stat-label">On Approved Leave</div><div class="stat-value">312</div><div class="stat-sub">Approved requests</div></div>
+    <div class="stat-card c-purple"><div class="stat-label">Absent</div><div class="stat-value">289</div><div class="stat-sub"><span class="delta dn">↑ 42</span> vs yesterday</div></div>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Region</th><th>Local Time</th><th>Device</th><th>Status</th></tr></thead><tbody>
+      <tr><td><div class="emp-cell"><div class="emp-av av-a">VK</div><div><div class="emp-name">Vivek Katuri</div></div></div></td><td>🇮🇳 HYD</td><td style="font-family:var(--mono);font-size:11px">09:04 AM IST</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-b">PR</div><div><div class="emp-name">Priya Reddy</div></div></div></td><td>🇮🇳 HYD</td><td style="font-family:var(--mono);font-size:11px">08:58 AM IST</td><td>Biometric</td><td><span class="pill present">Present</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-c">AM</div><div><div class="emp-name">Arjun Mehta</div></div></div></td><td>🇮🇳 BLR</td><td style="font-family:var(--mono);font-size:11px">09:22 AM IST</td><td>App (Mobile)</td><td><span class="pill wfh">WFH</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-e">MT</div><div><div class="emp-name">Mike Torres</div></div></div></td><td>🇺🇸 RED</td><td style="font-family:var(--mono);font-size:11px">— PST</td><td>—</td><td><span class="pill absent">Absent</span></td></tr>
+      <tr><td><div class="emp-cell"><div class="emp-av av-d">SK</div><div><div class="emp-name">Sarah Khan</div></div></div></td><td>🇬🇧 LON</td><td style="font-family:var(--mono);font-size:11px">— GMT</td><td>—</td><td><span class="pill leave">On Leave</span></td></tr>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- HR SECURITY -->
+<div class="page" id="page-hr-security">
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Access Control Log</div>
+      <div class="log-item"><div class="log-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="log-info"><div class="log-label">Vivek Katuri — SSO Login</div><div class="log-sub">Dell XPS · HYD Office · Azure AD Verified</div></div><div class="log-time">09:04 IST</div></div>
+      <div class="log-item"><div class="log-icon warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div><div class="log-info"><div class="log-label">Unknown Device Login Attempt</div><div class="log-sub">User: ravi.nair — Blocked · Unknown IP</div></div><div class="log-time">07:34 IST</div></div>
+      <div class="log-item"><div class="log-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div><div class="log-info"><div class="log-label">Azure AD Sync — Completed</div><div class="log-sub">10,234 identities · Conditional Access Applied</div></div><div class="log-time">07:00 IST</div></div>
+      <div class="log-item"><div class="log-icon err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div><div class="log-info"><div class="log-label">MFA Failed — 3 attempts</div><div class="log-sub">User: deepa.sharma · Locked 30 mins</div></div><div class="log-time">06:48 IST</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Compliance & GDPR</div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">Data Encryption (AES-256)</span><span class="compl-pct">100%</span></div><div class="compl-bar"><div class="compl-fill" style="width:100%;background:var(--green)"></div></div></div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">GDPR Compliance — Europe</span><span class="compl-pct">94%</span></div><div class="compl-bar"><div class="compl-fill" style="width:94%;background:var(--yellow)"></div></div></div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">Role-Based Data Masking</span><span class="compl-pct">100%</span></div><div class="compl-bar"><div class="compl-fill" style="width:100%;background:var(--green)"></div></div></div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">Audit Trail Coverage</span><span class="compl-pct">99%</span></div><div class="compl-bar"><div class="compl-fill" style="width:99%;background:var(--blue)"></div></div></div>
+      <div class="info-box blue">⚡ Conditional access policies active — Login blocked from 14 unknown locations this week.</div>
+    </div>
+  </div>
+</div>
+
+<!-- HR ORG -->
+<div class="page" id="page-hr-org">
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:4px">Organization Hierarchy</div>
+    <div class="sec-sub" style="margin-bottom:18px">Global → Region → Department → Team → Employee</div>
+    <div style="overflow-x:auto">
+      <div class="org-node root">🌐 Microsoft Global HQ — Redmond, US</div>
+      <div class="org-line"></div>
+      <div class="org-level">
+        <div class="org-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>India Region — Hyderabad &amp; Bangalore</div>
+        <div class="org-line"></div>
+        <div class="org-level">
+          <div class="org-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Cloud Engineering — 124 employees</div>
+          <div class="org-line"></div>
+          <div class="org-level">
+            <div class="org-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Vivek Katuri — Cloud Architect L3</div>
+            <div class="org-line"></div>
+            <div class="org-level">
+              <div class="org-node" style="font-size:11px">👤 Priya Reddy — SDE-II</div>
+              <div class="org-node" style="font-size:11px">👤 Ravi Nair — SDE-II</div>
+              <div class="org-node" style="font-size:11px">👤 Deepa Sharma — SDE-I</div>
+              <div class="org-node" style="font-size:11px">👤 Deepika Nair — SDE-I (New Hire)</div>
+            </div>
+          </div>
+        </div>
+        <div class="org-node">🇬🇧 UK / Europe Region — London &amp; Dublin</div>
+        <div class="org-node">🇺🇸 US Region — Redmond HQ</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HR REGIONS -->
+<div class="page" id="page-hr-regions">
+  <div class="card">
+    <div class="sec-title" style="margin-bottom:14px">Global Office Locations</div>
+    <div class="region-strip">
+      <div class="region-card selected" onclick="selRegion(this)"><div class="region-flag">🇮🇳</div><div class="region-name">Hyderabad</div><div class="region-count">3,412 employees</div><div class="region-tz">IST (UTC+5:30)</div></div>
+      <div class="region-card" onclick="selRegion(this)"><div class="region-flag">🇮🇳</div><div class="region-name">Bangalore</div><div class="region-count">2,891 employees</div><div class="region-tz">IST (UTC+5:30)</div></div>
+      <div class="region-card" onclick="selRegion(this)"><div class="region-flag">🇺🇸</div><div class="region-name">Redmond</div><div class="region-count">2,104 employees</div><div class="region-tz">PST (UTC-8)</div></div>
+      <div class="region-card" onclick="selRegion(this)"><div class="region-flag">🇬🇧</div><div class="region-name">London</div><div class="region-count">1,203 employees</div><div class="region-tz">GMT (UTC+0)</div></div>
+      <div class="region-card" onclick="selRegion(this)"><div class="region-flag">🇮🇪</div><div class="region-name">Dublin</div><div class="region-count">624 employees</div><div class="region-tz">GMT (UTC+0)</div></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Leave Policies by Region</div>
+      <div class="pay-row"><div style="font-weight:500;color:var(--text)">🇮🇳 India</div><div style="font-size:11px;color:var(--text2)">Casual (12) · Sick (12) · Earned (21)</div></div>
+      <div class="pay-row"><div style="font-weight:500;color:var(--text)">🇺🇸 US</div><div style="font-size:11px;color:var(--text2)">PTO (25 days) · Federal Holidays (11)</div></div>
+      <div class="pay-row"><div style="font-weight:500;color:var(--text)">🇬🇧 UK</div><div style="font-size:11px;color:var(--text2)">Annual (28 days) · Statutory</div></div>
+      <div class="pay-row"><div style="font-weight:500;color:var(--text)">🇮🇪 Ireland</div><div style="font-size:11px;color:var(--text2)">Annual (20 days) · Bank Holidays</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Compliance Status</div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">🇮🇳 India — PF/ESI/TDS</span><span class="compl-pct">98%</span></div><div class="compl-bar"><div class="compl-fill" style="width:98%;background:var(--green)"></div></div></div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">🇺🇸 US — Federal Tax</span><span class="compl-pct">100%</span></div><div class="compl-bar"><div class="compl-fill" style="width:100%;background:var(--blue)"></div></div></div>
+      <div class="compl-row"><div class="compl-header"><span class="compl-name">🇬🇧 UK — GDPR</span><span class="compl-pct">94%</span></div><div class="compl-bar"><div class="compl-fill" style="width:94%;background:var(--yellow)"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HR REPORTS -->
+<div class="page" id="page-hr-reports">
+  <div class="two-col">
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Global Attendance Trends (6 months)</div>
+      <div class="mini-chart">
+        <div class="mc-bar" style="height:68%"></div><div class="mc-bar" style="height:75%"></div>
+        <div class="mc-bar" style="height:80%"></div><div class="mc-bar" style="height:72%"></div>
+        <div class="mc-bar" style="height:88%"></div><div class="mc-bar last" style="height:85%"></div>
+      </div>
+      <div class="mc-labels"><span>Dec</span><span>Jan</span><span>Feb</span><span>Apr</span><span>May</span><span>Jun</span></div>
+      <div style="margin-top:12px">
+        <div class="bar-row"><div class="bar-label">Hyderabad</div><div class="bar-track"><div class="bar-fill blue" style="width:89%"></div></div><div class="bar-val">89%</div></div>
+        <div class="bar-row"><div class="bar-label">Redmond</div><div class="bar-track"><div class="bar-fill green" style="width:91%"></div></div><div class="bar-val">91%</div></div>
+        <div class="bar-row"><div class="bar-label">London</div><div class="bar-track"><div class="bar-fill purple" style="width:78%"></div></div><div class="bar-val">78%</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-title" style="margin-bottom:12px">Available Reports</div>
+      <div class="int-grid">
+        <div class="int-tile" onclick="showToast('Exporting attendance CSV…','blue')"><div class="int-icon" style="background:rgba(14,165,233,0.12);font-size:17px">📈</div><div><div class="int-name">Attendance</div><div class="int-status">CSV · All regions</div></div></div>
+        <div class="int-tile" onclick="showToast('Generating payroll PDF…','green')"><div class="int-icon" style="background:rgba(16,185,129,0.12);font-size:17px">💰</div><div><div class="int-name">Payroll</div><div class="int-status">PDF · Per region</div></div></div>
+        <div class="int-tile" onclick="showToast('Generating compliance report…','yellow')"><div class="int-icon" style="background:rgba(245,158,11,0.12);font-size:17px">📋</div><div><div class="int-name">Compliance</div><div class="int-status">GDPR · PF · Tax</div></div></div>
+        <div class="int-tile" onclick="showToast('Opening attrition analysis…','blue')"><div class="int-icon" style="background:rgba(139,92,246,0.12);font-size:17px">🏃</div><div><div class="int-name">Attrition</div><div class="int-status">Quarterly data</div></div></div>
+        <div class="int-tile" onclick="showToast('Exporting security audit log…','blue')"><div class="int-icon" style="background:rgba(244,63,94,0.12);font-size:17px">🔐</div><div><div class="int-name">Security Audit</div><div class="int-status">Full log export</div></div></div>
+        <div class="int-tile" onclick="showToast('Fetching global headcount…','blue')"><div class="int-icon" style="background:rgba(14,165,233,0.08);font-size:17px">🌍</div><div><div class="int-name">Headcount</div><div class="int-status">Real-time</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </div><!-- /content -->
+</div><!-- /main-wrap -->
+</div><!-- /app-shell -->
+
+<script src="./script.js"></script>
+</body>
+</html>
